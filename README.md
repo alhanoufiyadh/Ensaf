@@ -40,7 +40,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000. Every demo account uses the password `Ensaf@2026`. See [DEMO_ACCOUNTS.md](DEMO_ACCOUNTS.md) and the guided walkthroughs in [DEMO_SCENARIOS.md](DEMO_SCENARIOS.md).
+Open `http://localhost:3000` in your browser (this address works only on the computer that runs the project; to try the platform without installing anything, use the live demo above). Every demo account uses the password `Ensaf@2026`. See [DEMO_ACCOUNTS.md](DEMO_ACCOUNTS.md) and the guided walkthroughs in [DEMO_SCENARIOS.md](DEMO_SCENARIOS.md).
 
 To restore the demo data at any time, run `npm run db:reset` (it re-runs migrations and the seed).
 
