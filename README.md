@@ -10,6 +10,14 @@ An electronic complaints management system for a **fictional** regulatory author
 
 Open it, choose a demo account from the login page (all fictional, listed in [DEMO_ACCOUNTS.md](DEMO_ACCOUNTS.md)) and follow one complaint through its whole life cycle: submission, screening, assignment, study, committee vote, decision, implementation and closure. The interface is available in Arabic and English. The judges area (`/judges`) needs an access code that is shared privately and is not part of this repository.
 
+## Project Demo
+
+[![Ensaf product film (70 s) - click to watch](docs/demo/preview.jpg)](https://github.com/alhanoufiyadh/Ensaf/releases/tag/v1.0-demo)
+
+**Watch the product film (70 seconds, 8K):** https://github.com/alhanoufiyadh/Ensaf/releases/tag/v1.0-demo
+
+The video is attached to the release `v1.0-demo` as `Ensaf.vd.mp4` (about 250 MB, original quality, not re-encoded). It is too large for the repository itself. It is encoded as HEVC at 7680x4320, so some browsers cannot play it inline: download it and open it with QuickTime, VLC or any modern player. This repository is private, so you must be signed in to GitHub with access to it.
+
 ## Quick start (macOS, Node 22)
 
 ```bash
@@ -39,7 +47,6 @@ To restore the demo data at any time, run `npm run db:reset` (it re-runs migrati
 ## Refinement preview and operations
 
 - For an existing local database, take a backup, run `npx prisma generate`, and apply the additive migration with `npx prisma migrate deploy`. This adds private beneficiary drafts, post-closure feedback and deadline reminder deduplication.
-- Run `npm run build` and then `sh scripts/evaluator-preview.sh 3429`. It provisions one fresh database, uploads directory, random access code and loopback server per evaluator. Never reuse an evaluator process or code between reviewers. The ordinary deployment configuration stays separate.
 - Configure a scheduler to invoke `npm run reminders:run` against the intended database periodically. Reminders go only to the responsible role in the existing in-app notification center. The default lead time is two days; it does not change approved deadlines.
 - Install the Chromium report renderer with `npx playwright install chromium`, or set `PLAYWRIGHT_BROWSERS_PATH` to the configured browser cache. PDF and Excel downloads are authorized for complaint managers. Existing CSV exports remain available.
 - Set `TEST_WEBKIT=true` for WebKit visual checks after installing the engine with `npx playwright install webkit`.
@@ -61,11 +68,14 @@ To restore the demo data at any time, run `npm run db:reset` (it re-runs migrati
 
 ## Tests
 
-| Command | What it runs | Last result |
+| Command | What it runs | Last verified result for this copy |
 |---|---|---|
 | `npm run typecheck` | TypeScript | no errors |
-| `npm test` | Vitest unit and integration tests (on a copy of the DB) | 43 / 43 |
-| `npx playwright install chromium` then `npm run test:e2e` | Production build plus browser tests: full lifecycle, access control, screens, mobile (on a copy of the DB) | 17 / 17 |
+| `npm test` | Vitest unit and integration tests (on a copy of the DB) | 226 / 226 passing (26 files) |
+| `npm run build` | Next.js production build | succeeds |
+| `npx playwright install chromium` then `npm run test:e2e` | Browser tests (`tests/e2e`): full lifecycle, access control, screens, mobile | available; not re-run for this copy |
+
+`npm run check:i18n` reports two known hard-coded Arabic strings in `src/app/judges/video/page.tsx`; that page is Arabic-only by design.
 
 The E2E run builds into `.next-e2e` on port 3100, so it does not disturb a running dev server.
 
@@ -73,12 +83,12 @@ The E2E run builds into `.next-e2e` on port 3100, so it does not disturb a runni
 
 | Folder | Contents |
 |---|---|
-| `docs/pdf/` | Final deliverables as PDF (Arabic): SRS, use cases, UI design, architecture, database, testing, user manual, business rules and permissions, traceability, decisions and limitations, contribution log, demo guide |
-| `docs/deliverables/` | Editable Markdown sources; `generated/` holds parts generated from the code (data dictionary, ERDs, statuses, routes, test results) |
-| `docs/screenshots/` | Real screenshots captured by the tests (desktop, mobile, manual) |
+| `docs/deliverables/` | Markdown documents: SRS, use cases, UI design, architecture, database, testing, user manual, business rules and permissions, traceability, decisions and limitations, contribution log, demo guide. `generated/` holds parts generated from the code (data dictionary, ERDs, statuses, routes, test results) |
 | `docs/planning/` | Planning-phase documents |
+| `docs/testing/` | Testing notes |
+| `docs/demo/` | Preview image for the project film |
 
-Rebuild: `npx tsx scripts/gen-docs.ts`, then `node scripts/build-docs.mjs` (needs a prior `next build` for the font files).
+The PDF versions, diagrams and screenshots of these documents are not included in this repository to keep it small. Regenerate the generated parts with `npx tsx scripts/gen-docs.ts`.
 
 ## Stack
 Next.js 15 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4, Prisma 6 with SQLite, Zod, bcryptjs, Vitest, Playwright. All free and running locally; no paid APIs.
@@ -91,5 +101,5 @@ src/server/        auth, workflow engine, access scope, services, server actions
 src/components/    UI kit, layout, complaint and form components
 src/lib/           validation, transitions, formatting, CSV
 tests/             unit, integration, e2e
-scripts/           docs generation and PDF build
+scripts/           docs generation, checks and deployment helpers
 ```
