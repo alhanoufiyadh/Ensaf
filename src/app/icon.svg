@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <style>
+    .frame { fill: #0b5d45 }
+    .center { fill: #8f6d36 }
+    @media (prefers-color-scheme: dark) {
+      .frame { fill: #a6ddc0 }
+      .center { fill: #dfbc80 }
+    }
+  </style>
+  <path class="frame" d="M6 21v-8l14-9 14 9v4h-4v-2L20 8.5 10 15v6H6Zm28-1v7l-14 9-14-9v-3h4v1l10 6.5L30 25v-5h4Z"/>
+  <path class="center" d="m20 15 5 5-5 5-5-5 5-5Z"/>
+</svg>

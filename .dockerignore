@@ -1,0 +1,16 @@
+.git
+.env*
+!.env.example
+node_modules
+.next*
+!.nextignore
+.playwright-browsers
+test-results
+playwright-report
+tests/.tmp
+backups
+tools
+_archive
+prisma/*.db*
+storage/uploads*
+*.tsbuildinfo

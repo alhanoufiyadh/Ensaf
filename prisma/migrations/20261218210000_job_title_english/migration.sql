@@ -1,0 +1,21 @@
+-- English job titles for seeded demo personas. Additive: one nullable column.
+ALTER TABLE "User" ADD COLUMN "jobTitleEn" TEXT;
+UPDATE "User" SET "jobTitleEn" = 'Head of Complaints Management' WHERE "email" = 'admin@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Screening and Referral Supervisor' WHERE "email" = 'sultan.m@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Senior Complaints Researcher' WHERE "email" = 'fahad.q@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Complaints Researcher' WHERE "email" = 'abdulrahman.h@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Senior Complaints Researcher' WHERE "email" = 'reem.s@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Complaints Researcher' WHERE "email" = 'nouf.s@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Legal Counsel' WHERE "email" = 'legal@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Technical Inspection Engineer' WHERE "email" = 'inspection@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Compliance Specialist' WHERE "email" = 'licensing@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Regulatory Affairs Manager' WHERE "email" = 'rep@sahab-telecom.test';
+UPDATE "User" SET "jobTitleEn" = 'Regulatory Relations Officer' WHERE "email" = 'rep@madar-mobile.test';
+UPDATE "User" SET "jobTitleEn" = 'Customer Experience Manager' WHERE "email" = 'rep@noor-energy.test';
+UPDATE "User" SET "jobTitleEn" = 'Complaints Supervisor' WHERE "email" = 'rep@alwaha-water.test';
+UPDATE "User" SET "jobTitleEn" = 'Passenger Rights Manager' WHERE "email" = 'rep@naqil-air.test';
+UPDATE "User" SET "jobTitleEn" = 'Compliance Officer' WHERE "email" = 'rep@bawaba-store.test';
+UPDATE "User" SET "jobTitleEn" = 'Customer Protection Manager' WHERE "email" = 'rep@alrowad-bank.test';
+UPDATE "User" SET "jobTitleEn" = 'Chair of the Complaints Review Committee' WHERE "email" = 'committee.chair@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Committee Member, Legal' WHERE "email" = 'lamia.g@ensaf.test';
+UPDATE "User" SET "jobTitleEn" = 'Committee Member, Technical' WHERE "email" = 'turki.a@ensaf.test';

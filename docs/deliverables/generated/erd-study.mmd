@@ -1,0 +1,81 @@
+erDiagram
+  direction LR
+  InfoRequest {
+    int id PK
+    int complaintId FK
+    int requestedById FK
+    int departmentId FK
+    int providerId FK
+    int respondedById FK
+  }
+  InternalNote {
+    int id PK
+    int complaintId FK
+    int authorId FK
+  }
+  InvestigationReport {
+    int id PK
+    int complaintId FK,UK
+    int researcherId FK
+  }
+  CommitteeReturn {
+    int id PK
+    int complaintId FK
+    int memberId FK
+  }
+  CommitteeVote {
+    int id PK
+    int complaintId FK "UK(complaintId+memberId)"
+    int memberId FK "UK(complaintId+memberId)"
+  }
+  CommitteeDeclaration {
+    int id PK
+    int complaintId FK "UK(complaintId+memberId)"
+    int memberId FK "UK(complaintId+memberId)"
+  }
+  Decision {
+    int id PK
+    int complaintId FK,UK
+    string decisionNo UK
+    int issuedById FK
+  }
+  ImplementationReport {
+    int id PK
+    int complaintId FK
+    int decisionId FK
+    int submittedById FK
+    int reviewedById FK
+  }
+  Complaint {
+    int id PK
+  }
+  Department {
+    int id PK
+  }
+  ServiceProvider {
+    int id PK
+  }
+  User {
+    int id PK
+  }
+  Complaint ||--o{ InfoRequest : "complaint"
+  User ||--o{ InfoRequest : "requestedBy"
+  User |o--o{ InfoRequest : "respondedBy"
+  Department |o--o{ InfoRequest : "department"
+  ServiceProvider |o--o{ InfoRequest : "provider"
+  Complaint ||--o{ InternalNote : "complaint"
+  User ||--o{ InternalNote : "author"
+  Complaint ||--o| InvestigationReport : "complaint"
+  User ||--o{ InvestigationReport : "researcher"
+  Complaint ||--o{ CommitteeReturn : "complaint"
+  User ||--o{ CommitteeReturn : "member"
+  Complaint ||--o{ CommitteeVote : "complaint"
+  User ||--o{ CommitteeVote : "member"
+  Complaint ||--o{ CommitteeDeclaration : "complaint"
+  User ||--o{ CommitteeDeclaration : "member"
+  Complaint ||--o| Decision : "complaint"
+  User ||--o{ Decision : "issuedBy"
+  Complaint ||--o{ ImplementationReport : "complaint"
+  Decision ||--o{ ImplementationReport : "decision"
+  User ||--o{ ImplementationReport : "submittedBy"
+  User |o--o{ ImplementationReport : "reviewedBy"

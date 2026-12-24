@@ -1,0 +1,68 @@
+erDiagram
+  direction LR
+  Complaint {
+    int id PK
+    string referenceNo UK
+    int beneficiaryId FK
+    int providerId FK
+    int categoryId FK
+    int teamId FK
+    int researcherId FK
+  }
+  StatusHistory {
+    int id PK
+    int complaintId FK
+    int actorId FK
+  }
+  Assignment {
+    int id PK
+    int complaintId FK
+    int teamId FK
+    int researcherId FK
+    int previousResearcherId FK
+    int assignedById FK
+  }
+  Attachment {
+    int id PK
+    int complaintId FK
+    int infoRequestId FK
+    int implementationReportId FK
+    string storedName UK
+    int uploadedById FK
+  }
+  User {
+    int id PK
+  }
+  ServiceProvider {
+    int id PK
+  }
+  ComplaintCategory {
+    int id PK
+  }
+  Team {
+    int id PK
+  }
+  InfoRequest {
+    int id PK
+  }
+  ImplementationReport {
+    int id PK
+  }
+  User ||--o{ Complaint : "beneficiary"
+  ServiceProvider ||--o{ Complaint : "provider"
+  ComplaintCategory ||--o{ Complaint : "category"
+  Team |o--o{ Complaint : "team"
+  User |o--o{ Complaint : "researcher"
+  Complaint ||--o{ StatusHistory : "complaint"
+  User ||--o{ StatusHistory : "actor"
+  Complaint ||--o{ Assignment : "complaint"
+  Team ||--o{ Assignment : "team"
+  User ||--o{ Assignment : "researcher"
+  User |o--o{ Assignment : "previousResearcher"
+  User ||--o{ Assignment : "assignedBy"
+  Complaint ||--o{ Attachment : "complaint"
+  InfoRequest |o--o{ Attachment : "infoRequest"
+  ImplementationReport |o--o{ Attachment : "implementationReport"
+  User ||--o{ Attachment : "uploadedBy"
+  Complaint ||--o{ InfoRequest : "complaint"
+  Complaint ||--o{ ImplementationReport : "complaint"

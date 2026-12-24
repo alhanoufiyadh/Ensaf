@@ -1,0 +1,46 @@
+erDiagram
+  User {
+    int id PK
+    string email UK
+    string mobile UK
+    string identityNumber UK
+    int teamId FK
+    int departmentId FK
+    int providerId FK
+  }
+  Session {
+    string id PK
+    int userId FK
+  }
+  OtpCode {
+    int id PK
+    int userId FK
+  }
+  Team {
+    int id PK
+    string nameAr UK
+  }
+  Department {
+    int id PK
+    string nameAr UK
+  }
+  ServiceProvider {
+    int id PK
+    string nameAr UK
+    string licenseNo UK
+  }
+  ComplaintCategory {
+    int id PK
+    string nameAr UK
+  }
+  ResearcherCategory {
+    int researcherId PK,FK
+    int categoryId PK,FK
+  }
+  Team |o--o{ User : "team"
+  Department |o--o{ User : "department"
+  ServiceProvider |o--o{ User : "provider"
+  User ||--o{ Session : "user"
+  User ||--o{ OtpCode : "user"
+  User ||--o{ ResearcherCategory : "researcher"
+  ComplaintCategory ||--o{ ResearcherCategory : "category"

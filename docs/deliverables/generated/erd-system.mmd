@@ -1,0 +1,37 @@
+erDiagram
+  User {
+    int id PK
+  }
+  Complaint {
+    int id PK
+  }
+  Notification {
+    int id PK
+    int userId FK
+  }
+  SimulatedMessage {
+    int id PK
+  }
+  AuditLog {
+    int id PK
+    int userId FK
+  }
+  ReferenceCounter {
+    int year PK
+  }
+  ComplaintDraft {
+    int userId PK,FK
+  }
+  ComplaintSatisfaction {
+    int complaintId PK,FK
+  }
+  DeadlineReminder {
+    string key PK
+  }
+  AppSetting {
+    string key PK
+  }
+  User ||--o{ Notification : "user"
+  User |o--o{ AuditLog : "user"
+  User ||--o| ComplaintDraft : "user"
+  Complaint ||--o| ComplaintSatisfaction : "complaint"

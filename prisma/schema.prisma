@@ -1,0 +1,519 @@
+// Ensaf | إنصاف — database schema
+// SQLite has no native enums: enum-like String fields are validated in
+// src/lib/constants.ts and src/server/workflow/transitions.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────── Identity and access ─────────────
+
+model User {
+  id               Int       @id @default(autoincrement())
+  fullName         String
+  fullNameEn         String?  // English name, seeded demo personas only
+  email            String    @unique
+  mobile           String    @unique
+  passwordHash     String
+  /// BENEFICIARY | ADMIN | RESEARCHER | DEPARTMENT_REP | PROVIDER_REP | COMMITTEE_MEMBER
+  role             String
+  /// NATIONAL_ID | IQAMA | PASSPORT (beneficiaries only)
+  identityType     String?
+  identityNumber   String?   @unique
+  jobTitle         String?
+  jobTitleEn         String?  // English job title, seeded demo personas only
+  isActive         Boolean   @default(true)
+  /// Account created through public registration (not part of the seed); shown as "visitor" to staff
+  isVisitor        Boolean   @default(false)
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  teamId           Int?
+  departmentId     Int?
+  providerId       Int?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  team       Team?            @relation(fields: [teamId], references: [id])
+  department Department?      @relation(fields: [departmentId], references: [id])
+  provider   ServiceProvider? @relation(fields: [providerId], references: [id])
+
+  complaintDraft          ComplaintDraft?
+  sessions                Session[]
+  otpCodes                OtpCode[]
+  specializations         ResearcherCategory[]
+  complaintsFiled         Complaint[]            @relation("ComplaintBeneficiary")
+  complaintsAssigned      Complaint[]            @relation("ComplaintResearcher")
+  statusChanges           StatusHistory[]
+  attachments             Attachment[]
+  infoRequestsSent        InfoRequest[]          @relation("InfoRequestRequester")
+  infoRequestsAnswered    InfoRequest[]          @relation("InfoRequestResponder")
+  notes                   InternalNote[]
+  investigationReports    InvestigationReport[]
+  committeeReturns        CommitteeReturn[]
+  decisionsIssued         Decision[]
+  implementationReports   ImplementationReport[] @relation("ImplSubmitter")
+  implementationReviews   ImplementationReport[] @relation("ImplReviewer")
+  notifications           Notification[]
+  auditLogs               AuditLog[]
+  assignmentsAsResearcher Assignment[]           @relation("AssignmentResearcher")
+  assignmentsMade         Assignment[]           @relation("AssignmentAssigner")
+  assignmentsReplaced     Assignment[]           @relation("AssignmentPrevious")
+  committeeVotes          CommitteeVote[]        @relation("CommitteeVoter")
+  committeeDeclarations   CommitteeDeclaration[]
+
+  @@index([role])
+}
+
+model Session {
+  /// SHA-256 hash of the random token stored in the cookie
+  id        String   @id
+  userId    Int
+  expiresAt DateTime
+  userAgent String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model OtpCode {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ───────────── Reference data ─────────────
+
+model ServiceProvider {
+  id           Int      @id @default(autoincrement())
+  nameAr       String   @unique
+  /// English name, shown when the interface language is English
+  nameEn       String?
+  /// TELECOM | ENERGY | WATER | TRANSPORT | ECOMMERCE | BANKING
+  sector       String
+  licenseNo    String   @unique
+  contactEmail String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  users        User[]
+  complaints   Complaint[]
+  infoRequests InfoRequest[]
+}
+
+model Department {
+  id           Int           @id @default(autoincrement())
+  nameAr       String        @unique
+  /// English name, shown when the interface language is English
+  nameEn       String?
+  description  String?
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  users        User[]
+  infoRequests InfoRequest[]
+}
+
+model Team {
+  id          Int          @id @default(autoincrement())
+  nameAr      String       @unique
+  /// English name, shown when the interface language is English
+  nameEn       String?
+  description String?
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  members     User[]
+  complaints  Complaint[]
+  assignments Assignment[]
+}
+
+model ComplaintCategory {
+  id          Int                  @id @default(autoincrement())
+  nameAr      String               @unique
+  /// English name, shown when the interface language is English
+  nameEn       String?
+  descriptionEn String?
+  description String?
+  isActive    Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  complaints  Complaint[]
+  specialists ResearcherCategory[]
+}
+
+/// Researcher specialization, used by the assignment recommendation
+model ResearcherCategory {
+  researcherId Int
+  categoryId   Int
+  researcher   User              @relation(fields: [researcherId], references: [id], onDelete: Cascade)
+  category     ComplaintCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([researcherId, categoryId])
+}
+
+// ───────────── Complaint core ─────────────
+
+model Complaint {
+  id                    Int       @id @default(autoincrement())
+  referenceNo           String    @unique
+  beneficiaryId         Int
+  providerId            Int
+  categoryId            Int
+  subject               String
+  subjectEn       String?  // English version, seeded demo records only
+  description           String
+  descriptionEn   String?  // English version, seeded demo records only
+  /// Beneficiary-approved machine translation: `description` then holds the approved translation and these hold the original.
+  originalDescription   String?
+  originalSubject       String?   // the beneficiary's own title when it was translated
+  originalLanguage      String?   // ISO code detected on the server, e.g. ko, ur, fr
+  translationTarget     String?   // ar | en, chosen explicitly by the beneficiary
+  translatedAt          DateTime?
+  incidentDate          DateTime
+  providerReference     String?
+  /// See src/server/workflow/transitions.ts for the 12 statuses
+  status                String    @default("SUBMITTED")
+  teamId                Int?
+  researcherId          Int?
+  returnCount           Int       @default(0)
+  implementationDueDate DateTime?
+  /// Researcher investigation checklist (JSON of item keys to true)
+  researchChecklist     String?
+  submittedAt           DateTime  @default(now())
+  closedAt              DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  beneficiary User              @relation("ComplaintBeneficiary", fields: [beneficiaryId], references: [id])
+  provider    ServiceProvider   @relation(fields: [providerId], references: [id])
+  category    ComplaintCategory @relation(fields: [categoryId], references: [id])
+  team        Team?             @relation(fields: [teamId], references: [id])
+  researcher  User?             @relation("ComplaintResearcher", fields: [researcherId], references: [id])
+
+  satisfaction          ComplaintSatisfaction?
+  history               StatusHistory[]
+  attachments           Attachment[]
+  infoRequests          InfoRequest[]
+  notes                 InternalNote[]
+  investigationReport   InvestigationReport?
+  committeeReturns      CommitteeReturn[]
+  decision              Decision?
+  implementationReports ImplementationReport[]
+  assignments           Assignment[]
+  votes                 CommitteeVote[]
+  declarations          CommitteeDeclaration[]
+
+  @@index([status])
+  @@index([beneficiaryId])
+  @@index([researcherId])
+  @@index([providerId])
+  @@index([submittedAt])
+}
+
+/// Per-year counter for reference numbers (ENS-YYYY-NNNNNN)
+model ReferenceCounter {
+  year  Int @id
+  value Int @default(0)
+}
+
+model StatusHistory {
+  id          Int      @id @default(autoincrement())
+  complaintId Int
+  fromStatus  String?
+  toStatus    String
+  actorId     Int
+  comment     String?
+  isPublic    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  actor       User      @relation(fields: [actorId], references: [id])
+
+  @@index([complaintId, createdAt])
+}
+
+/// Every assignment and reassignment, with its reason
+model Assignment {
+  id                   Int      @id @default(autoincrement())
+  complaintId          Int
+  teamId               Int
+  researcherId         Int
+  previousResearcherId Int?
+  assignedById         Int
+  reason               String?
+  /// true when the manager picked the system's recommended researcher
+  followedRecommendation Boolean @default(false)
+  createdAt            DateTime @default(now())
+
+  complaint          Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  team               Team      @relation(fields: [teamId], references: [id])
+  researcher         User      @relation("AssignmentResearcher", fields: [researcherId], references: [id])
+  previousResearcher User?     @relation("AssignmentPrevious", fields: [previousResearcherId], references: [id])
+  assignedBy         User      @relation("AssignmentAssigner", fields: [assignedById], references: [id])
+
+  @@index([complaintId])
+}
+
+model Attachment {
+  id                     Int      @id @default(autoincrement())
+  complaintId            Int
+  infoRequestId          Int?
+  implementationReportId Int?
+  /// COMPLAINT | REQUEST | RESPONSE | IMPLEMENTATION
+  context                String
+  originalName           String
+  storedName             String   @unique
+  mimeType               String
+  sizeBytes              Int
+  uploadedById           Int
+  createdAt              DateTime @default(now())
+
+  complaint            Complaint             @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  infoRequest          InfoRequest?          @relation(fields: [infoRequestId], references: [id])
+  implementationReport ImplementationReport? @relation(fields: [implementationReportId], references: [id])
+  uploadedBy           User                  @relation(fields: [uploadedById], references: [id])
+
+  @@index([complaintId])
+}
+
+// ───────────── Investigation ─────────────
+
+model InfoRequest {
+  id            Int       @id @default(autoincrement())
+  complaintId   Int
+  requestedById Int
+  /// DEPARTMENT | PROVIDER | BENEFICIARY
+  targetType    String
+  departmentId  Int?
+  providerId    Int?
+  question      String
+  dueDate       DateTime
+  /// OPEN | ANSWERED | CANCELLED
+  status        String    @default("OPEN")
+  responseText  String?
+  respondedById Int?
+  respondedAt   DateTime?
+  cancelReason  String?
+  /// Responder workspace: checklist state (JSON of item keys to true) and the draft reply
+  checklist     String?
+  draftResponse String?
+  /// First time the responder saved work on it (legal queue "Under review")
+  reviewStartedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  complaint   Complaint        @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  requestedBy User             @relation("InfoRequestRequester", fields: [requestedById], references: [id])
+  respondedBy User?            @relation("InfoRequestResponder", fields: [respondedById], references: [id])
+  department  Department?      @relation(fields: [departmentId], references: [id])
+  provider    ServiceProvider? @relation(fields: [providerId], references: [id])
+  attachments Attachment[]
+
+  @@index([complaintId])
+  @@index([departmentId, status])
+  @@index([providerId, status])
+}
+
+model InternalNote {
+  id          Int       @id @default(autoincrement())
+  complaintId Int
+  authorId    Int
+  body        String
+  createdAt   DateTime  @default(now())
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  author      User      @relation(fields: [authorId], references: [id])
+}
+
+model InvestigationReport {
+  id                 Int       @id @default(autoincrement())
+  complaintId        Int       @unique
+  researcherId       Int
+  /// Case facts as established by the researcher (the analysis is in findings)
+  facts              String?
+  findings           String
+  /// UPHELD | PARTIALLY_UPHELD | DISMISSED
+  recommendedOutcome String
+  recommendationText String
+  recommendedAction  String?
+  submittedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  complaint          Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  researcher         User      @relation(fields: [researcherId], references: [id])
+}
+
+model CommitteeReturn {
+  id          Int       @id @default(autoincrement())
+  complaintId Int
+  memberId    Int
+  reason      String
+  createdAt   DateTime  @default(now())
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  member      User      @relation(fields: [memberId], references: [id])
+}
+
+/// One committee member's vote on a case before the decision is issued (can be changed until then)
+model CommitteeVote {
+  id          Int       @id @default(autoincrement())
+  complaintId Int
+  memberId    Int
+  /// UPHELD | PARTIALLY_UPHELD | DISMISSED
+  outcome     String
+  comment     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  member      User      @relation("CommitteeVoter", fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([complaintId, memberId])
+}
+
+/// A committee member's conflict-of-interest declaration for one case (training rule, not a regulation).
+/// CLEAR = no conflict, may see the case and vote. RECUSED = withdrawn: no details, no vote, no decision.
+model CommitteeDeclaration {
+  id          Int       @id @default(autoincrement())
+  complaintId Int
+  memberId    Int
+  /// CLEAR | RECUSED
+  status      String
+  note        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  member      User      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([complaintId, memberId])
+}
+
+// ───────────── Decision and follow-up ─────────────
+
+model Decision {
+  id               Int      @id @default(autoincrement())
+  complaintId      Int      @unique
+  decisionNo       String   @unique
+  /// UPHELD | PARTIALLY_UPHELD | DISMISSED
+  outcome          String
+  decisionText     String
+  justification    String
+  correctiveAction String?
+  issuedById       Int
+  issuedAt         DateTime @default(now())
+
+  complaint             Complaint              @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  issuedBy              User                   @relation(fields: [issuedById], references: [id])
+  implementationReports ImplementationReport[]
+}
+
+model ImplementationReport {
+  id            Int       @id @default(autoincrement())
+  complaintId   Int
+  decisionId    Int
+  submittedById Int
+  description   String
+  /// SUBMITTED | VERIFIED | REJECTED
+  status        String    @default("SUBMITTED")
+  reviewedById  Int?
+  reviewNote    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  complaint   Complaint    @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  decision    Decision     @relation(fields: [decisionId], references: [id])
+  submittedBy User         @relation("ImplSubmitter", fields: [submittedById], references: [id])
+  reviewedBy  User?        @relation("ImplReviewer", fields: [reviewedById], references: [id])
+  attachments Attachment[]
+
+  @@index([complaintId])
+}
+
+// ───────────── Notifications and audit ─────────────
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  body      String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+/// Simulated email/SMS outbox — nothing is actually sent (documented simulation)
+model SimulatedMessage {
+  id            Int      @id @default(autoincrement())
+  /// SMS | EMAIL
+  channel       String
+  recipient     String
+  subject       String?
+  body          String
+  relatedUserId Int?
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Append-only audit trail
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  action     String
+  entityType String
+  entityId   String?
+  /// JSON: previous values
+  oldValue   String?
+  /// JSON: new values
+  newValue   String?
+  reason     String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model ComplaintDraft {
+  userId    Int      @id
+  fields    String?
+  revision  Int      @default(1)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ComplaintSatisfaction {
+  complaintId Int       @id
+  rating      Int
+  feedback    String?
+  createdAt   DateTime  @default(now())
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+}
+
+model DeadlineReminder {
+  key       String   @id
+  createdAt DateTime @default(now())
+}
+
+/// Small key/value store for administrator-configurable thresholds (early warning center).
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
